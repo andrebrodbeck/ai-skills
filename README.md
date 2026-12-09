@@ -42,6 +42,7 @@ Skills added this way do not update themselves. Upload the new version again whe
 |---|---|
 | [chemshell](plugins/compchem/skills/chemshell/SKILL.md) | ChemShell + Turbomole + DL-FIND know-how: TS-search strategy (dimer, NEB, scans, P-RFO), restraint/Hessian/coordinate settings, indexing traps, instanton rates. |
 | [contribute-skill](plugins/compchem/skills/contribute-skill/SKILL.md) | Adds your skill or subagent to this repo: copies it in, removes private details, checks and validates it, and opens a pull request. |
+| [git-privacy-check](plugins/compchem/skills/git-privacy-check/SKILL.md) | Setup walkthrough: a pre-commit hook that blocks names, usernames and hostnames from a private denylist kept outside git, plus checks before pushing to a public repo. |
 | [pub-figures](plugins/compchem/skills/pub-figures/SKILL.md) | Publication-quality matplotlib figures: column-width sizing, vector PDF with embedded fonts, colorblind-safe colormaps, font checks before submission. |
 | [text-review](plugins/compchem/skills/text-review/SKILL.md) | Reviews a paper, thesis or SI file and writes every proposed change to a Markdown file, top to bottom, tagged by category, with three suggestions each; applies only the points you pick. |
 | [socrates-learning](plugins/compchem/skills/socrates-learning/SKILL.md) | Leads a Socratic dialogue for learning: Claude only asks questions, one at a time, with short feedback, leads you from an example to your own reasoned position, and summarizes the correct facts at the end. |
