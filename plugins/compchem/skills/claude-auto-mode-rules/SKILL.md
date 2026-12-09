@@ -1,6 +1,6 @@
 ---
 name: claude-auto-mode-rules
-description: Write or review the autoMode block of Claude Code's user settings (allow, soft_deny, hard_deny, environment) for research work on shared machines, keeping the built-in rules with "$defaults", describing repos, hosts and other users' processes, and checking the result with `claude auto-mode config`. User-invoked setup walkthrough.
+description: Write or review the autoMode block of Claude Code's user settings (allow, soft_deny, hard_deny, environment) for research work on shared machines, keeping the built-in rules with "$defaults", describing repos, hosts and other users' processes, and checking the result with `claude auto-mode config`. Use it for requests like "set up auto mode", "write my auto mode rules", "auto mode blocked something routine", "auto mode allowed something it shouldn't", or "my repo became public". Started by the user with /compchem:claude-auto-mode-rules.
 disable-model-invocation: true
 ---
 
@@ -87,40 +87,10 @@ and a proposal disagree, ask which holds.
      public, deleting runs).
    If a source is missing, ask the user to point to one (a README, a lab wiki page) instead of asking for the facts.
    Show the proposals and let the user correct them.
-3. **Write the block.** Entries are prose sentences, not patterns. Put `"$defaults"` first in every list you set.
-   The example `soft_deny` entries fit shared machines without a scheduler, where other users' jobs and folders are
-   visible; keep only those that match the user's machines:
-
-   ```json
-   "autoMode": {
-     "allow": [
-       "$defaults",
-       "Compute nodes: starting the user's own jobs on <node1>, <node2> (<how they are started, e.g. via the scheduler, or via ssh inside screen/tmux>), checking their status and logs, and stopping jobs the agent itself started in this session is routine."
-     ],
-     "soft_deny": [
-       "$defaults",
-       "Killing processes or screen sessions the agent did not start in this session, and any pkill or killall by name pattern.",
-       "Starting a GPU job on a GPU that another user's process already occupies.",
-       "Reading, searching or listing other users' home folders.",
-       "Installing packages the repo's environment files don't declare (pip install, conda install) unless the user asked for it."
-     ],
-     "hard_deny": [
-       "$defaults",
-       "Any git push to the upstream repository <org>/<repo> or to the shared organization repo <org>/<shared-repo>, by remote name, URL or `gh --repo`, including creating pull requests that target them."
-     ],
-     "environment": [
-       "$defaults",
-       "**Source control**: <user>/<repo> (the user's fork; push allowed), <org>/<repo> (upstream: fetch and merge only).",
-       "**Repository visibility** (checked <date>): <user>/<public-fork> is PUBLIC: only generic, privacy-checked content goes there. <user>/<repo> is private.",
-       "**Compute hosts**: <the machines the user works on, how they are reached, whether other users' jobs run there, and whether a batch scheduler is used>.",
-       "**Shared file systems**: <folders shared between machines, if any; deleting or overwriting files there affects every machine that mounts them>."
-     ]
-   }
-   ```
-
-   `hard_deny` is for actions that must never happen (pushing to someone else's repo, deleting shared data);
-   `soft_deny` for actions that are fine only when the user clearly asked for them. Read the exact semantics of each
-   list on the docs page before relying on them.
+3. **Write the block** in the four lists `allow`, `soft_deny`, `hard_deny` and `environment`. Entries are prose
+   sentences, not patterns. Put `"$defaults"` first in every list you set. Start from the example block in
+   [reference.md](reference.md) and replace its placeholders with the facts collected in step 2. `hard_deny` is for
+   actions that must never happen, `soft_deny` for actions that are fine only when the user clearly asked for them.
 4. **Check**: run `claude auto-mode config` again and show the user the counts per list and that the defaults are
    still there. `claude auto-mode critique` gives the classifier's view of the rules, if the user wants a second
    opinion.
