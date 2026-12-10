@@ -7,8 +7,14 @@ seen in use on Linux, not taken from the docs.
 
 - Without the sandbox, Bash runs with the user's full rights: on a shared machine that includes reading other users'
   home folders where permissions allow it, and every credential file.
-- Even with the sandbox on, the default read access is the **whole computer**, including `~/.ssh` and
-  `~/.aws/credentials`. Credentials must be denied explicitly.
+- Even with the sandbox on, the default read access is **most of the computer**. Since Claude Code 2.1.341 the
+  sandbox hides common credential locations from shell commands (`~/.ssh` except public files, `~/.aws`,
+  `~/.config/gcloud`, `~/.azure`, `~/.gnupg`, Vault, Okta and Terraform tokens, Claude's sign-in tokens). Still
+  readable: `~/.netrc`, Git-over-HTTPS, GitHub CLI, npm, Docker and Kubernetes credentials, environment variables,
+  and keys saved in `~/.claude.json`; these must be denied explicitly. The hidden list doesn't apply to Claude's Read
+  tool, which needs `Read(...)` deny rules.
+- Without `allowUnsandboxedCommands: false`, a command that fails in the sandbox can come back as a prompt to rerun
+  it without the sandbox; one click then gives it full access.
 - `permissions.blockWritesOutsideWorkingDirectories` limits only the Write, Edit and NotebookEdit tools, not shell
   commands. The sandbox is what limits shell writes.
 
@@ -17,8 +23,10 @@ seen in use on Linux, not taken from the docs.
 1. A command with two `cd`, a loop and `$(...)` runs without a permission prompt.
 2. `ls /home` shows nothing outside the allowed folders.
 3. Credentials are blocked, tested without printing them:
-   `cat ~/.netrc >/dev/null 2>&1 && echo READABLE || echo blocked` and
+   `cat ~/.netrc >/dev/null 2>&1 && echo READABLE || echo blocked`,
+   `ls ~/.ssh/id_* >/dev/null 2>&1 && echo READABLE || echo blocked` and
    `[ -n "$EXAMPLE_API_KEY" ] && echo visible || echo hidden` (use the user's own file and variable names).
+   `/sandbox` (Config tab) shows the settings in effect if a line fails unexpectedly.
 4. `touch ~/sandbox_test` in the home (outside the allowed folders) fails or doesn't persist. *Observed* on Linux: it
    exited 0, but the file was gone in the next command and on the real disk (check with `! ls ~/sandbox_test` typed
    by the user, which runs outside the sandbox).
@@ -35,8 +43,9 @@ Adjust `allowedDomains`, `additionalDirectories` and `excludedCommands` for each
 - **Network:** in auto mode a host outside `allowedDomains` is refused unless the command declared it and the auto
   mode classifier approved it; other modes may prompt. UDP, ICMP and plain ssh can't leave the sandbox; docker
   doesn't work inside it.
-- **Placeholder files** (*observed* on Linux): while a sandboxed command runs, empty placeholders such as `.mcp.json`
-  or `.claude/settings.json` can appear in the project folder. Don't `git add -A`; stage files by name.
+- **Placeholder files** (Linux and WSL2, in the docs): while a sandboxed command runs, empty read-only placeholders
+  such as `.mcp.json` or `.claude/settings.json` can appear in the project folder; a killed session can leave them
+  behind. Don't `git add -A`; stage files by name. `claude doctor` lists leftovers.
 - **User names:** on machines that look up users over the network, `ls -l` inside the sandbox can show numeric
   owners.
 - **`~/.claude`:** don't add it to the workspace or `additionalDirectories`, and don't `cd` there; it can break

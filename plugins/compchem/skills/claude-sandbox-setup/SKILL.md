@@ -11,9 +11,14 @@ and can reach only listed hosts. The few commands that must leave the sandbox (s
 are exempted by name. Commands inside the sandbox then run without permission prompts. For Claude Code only (the
 claude.ai skill upload rejects `disable-model-invocation`).
 
-**Last checked** against the Claude Code docs on 2026-12-09 with Claude Code 2.1.333 (sandboxing, settings and
-permissions pages). Settings keys and defaults change often; step 0 checks them again. Why each part is needed, the
-test checklist and known snags are in [reference.md](reference.md).
+**Last checked** against the Claude Code docs on 2026-12-10 (sandboxing, settings and permissions pages; the
+credential defaults below need Claude Code 2.1.341 or newer). Settings keys and defaults change often; step 0 checks
+them again. Why each part is needed, the test checklist and known snags are in [reference.md](reference.md).
+
+The built-in `/sandbox` command turns the sandbox on and picks its mode (auto-allow or regular prompts), saved to the
+project's `.claude/settings.local.json`; its Config tab shows the settings in effect. This skill covers what `/sandbox`
+doesn't: credentials, network hosts, exemptions, the folder restriction and a test checklist, in the user settings so
+they hold in every project. A user who only wants the sandbox on in one project can just run `/sandbox`.
 
 ## When to use
 
@@ -21,8 +26,10 @@ test checklist and known snags are in [reference.md](reference.md).
 - Before using auto mode or fewer permission prompts: the sandbox is what makes prompt-free Bash safe.
 - When sandboxed commands fail after setup (see the checklist and known snags in [reference.md](reference.md)).
 
-Even with the sandbox on, the default read access is the whole computer, including `~/.ssh`; credentials must be
-denied explicitly (details in [reference.md](reference.md)).
+Even with the sandbox on, the default read access is most of the computer. Since Claude Code 2.1.341 the sandbox
+hides common credential folders (`~/.ssh`, `~/.aws`, `~/.config/gcloud`, `~/.gnupg` and a few more) from shell
+commands, but not from Claude's Read tool, and not `~/.netrc`, Git-over-HTTPS, GitHub CLI or Docker credentials, or
+environment variables. Those must be denied explicitly (details in [reference.md](reference.md)).
 
 ## Requirements
 
@@ -67,10 +74,11 @@ names and comments. When it's unclear which of two existing versions to keep, as
    (`claude --version`; if it fails inside the sandbox, ask the user to type `! claude --version`), and ask whether to
    check the docs first. **Continue only after the user's answer.** If yes: ask Claude Code's built-in docs agent
    (subagent type `claude-code-guide`, which looks up the current official docs) to confirm or correct each fact
-   this skill uses: the sandbox keys and their nesting, the default read access, the credentials block, excluded
-   commands, `blockReadsOutsideWorkingDirectories`/`blockWritesOutsideWorkingDirectories`, and how Read deny rules
-   reach the sandbox. If that agent isn't available, start from the docs index `https://code.claude.com/docs/llms.txt`
-   and find the pages on sandboxing, settings and permissions there. Report each difference and follow the docs.
+   this skill uses: the sandbox keys and their nesting, the default read access and the list of credential locations
+   hidden by default (and the version it needs), the credentials block, excluded commands, `allowUnsandboxedCommands`
+   and `failIfUnavailable`, `blockReadsOutsideWorkingDirectories`/`blockWritesOutsideWorkingDirectories`, and how
+   Read deny rules reach the sandbox. If that agent isn't available, start from the docs index
+   `https://code.claude.com/docs/llms.txt` and find the pages on sandboxing, settings and permissions there. Report each difference and follow the docs.
    Offer to update the skill in the group repo afterwards (skill `contribute-skill`), so the next person gets the fix.
 1. **Collect suggestions, then ask.** Don't ask the user to know these values; propose them from their context.
    **Ask before reading:** first list the files and commands you plan to read or run (from the sources below), ask the
@@ -88,20 +96,25 @@ names and comments. When it's unclear which of two existing versions to keep, as
    for the setting itself. Show the proposed lists and let the user correct them.
 2. **Credential deny first**, as its own small change, so that the Read tool can't reach the secrets during the
    later steps. The `sandbox.credentials` part only takes effect once the sandbox is on (step 4) and Claude Code has
-   restarted (step 6); until then a shell command such as `cat ~/.ssh/...` is not blocked, so don't inspect those
-   folders with Bash before the restart:
+   restarted (step 6); until then a shell command such as `cat ~/.netrc` is not blocked, so don't inspect those
+   files with Bash before the restart:
 
    ```json
-   "permissions": { "deny": ["Read(~/.ssh/**)", "Read(~/.netrc)", "Read(~/.aws/**)"] },
+   "permissions": { "deny": ["Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.netrc)", "Read(~/.git-credentials)"] },
    "sandbox": {
      "credentials": {
-       "files": [{"path": "~/.ssh", "mode": "deny"}, {"path": "~/.netrc", "mode": "deny"}],
+       "files": [{"path": "~/.netrc", "mode": "deny"}, {"path": "~/.git-credentials", "mode": "deny"}],
        "envVars": [{"name": "EXAMPLE_API_KEY", "mode": "deny"}]
      }
    }
    ```
 
-   `mode` is `deny` (hidden) or `mask` (per the docs).
+   The `Read(...)` rules cover Claude's Read tool, which the sandbox never limits, so they include the folders the
+   sandbox already hides. `sandbox.credentials` lists only what the sandbox doesn't hide by default: typically
+   `~/.netrc` (also used by wandb and other Python tools), `~/.git-credentials`, tokens of tools the user named, and
+   environment variables. On Claude Code older than 2.1.341 add `~/.ssh` and `~/.aws` there too. Each entry can break
+   a tool that needs it inside the sandbox (e.g. GitHub CLI with `~/.config/gh`); ask before adding those. `mode` is
+   `deny` (hidden) or `mask` (per the docs).
 3. **Folder restriction** (permissions block). `additionalDirectories` adds working directories besides the one
    Claude starts in; the two block flags need Claude Code v2.1.314 or newer:
 
@@ -121,16 +134,25 @@ names and comments. When it's unclear which of two existing versions to keep, as
    "sandbox": {
      "enabled": true,
      "autoAllowBashIfSandboxed": true,
+     "allowUnsandboxedCommands": false,
+     "failIfUnavailable": true,
      "network": { "allowedDomains": ["github.com", "api.github.com", "pypi.org", "files.pythonhosted.org"] },
      "excludedCommands": ["ssh <node1> *", "git push *", "git fetch *", "git pull *"]
    }
    ```
 
+   `allowUnsandboxedCommands: false` turns off the retry outside the sandbox that Claude can otherwise ask for when a
+   command fails in it; without it, one click on such a prompt runs the command with full access. Commands that really
+   need to leave the sandbox then go into `excludedCommands`, or the user runs them with the `!` prefix.
+   `failIfUnavailable: true` makes Claude Code refuse to start when the sandbox can't run (e.g. `bwrap` missing after
+   an update) instead of silently running without it. Both are what the docs recommend as a baseline; explain them
+   and let the user choose.
+
    Further filesystem keys sit under `sandbox.filesystem` (`allowWrite`, `denyWrite`, `allowRead`, `denyRead`).
    A project's `.claude/settings.local.json` with `"sandbox": {"enabled": false}` overrides the user setting in that
    project; look for one.
-5. **Exemptions, and what they cost.** Plain ssh can't leave the sandbox, and git over ssh needs `~/.ssh`, which is
-   now denied. Hence the exclusions. An excluded command runs with **full access**, so:
+5. **Exemptions, and what they cost.** Plain ssh can't leave the sandbox, and git over ssh needs `~/.ssh`, which the
+   sandbox hides. Hence the exclusions. An excluded command runs with **full access**, so:
    - Exempt exact patterns (`ssh <node1> *`), not `ssh *`.
    - A call leaves the sandbox only if every command in it matches. A redirect to a file, a `cd` or `$(...)` keeps it
      sandboxed, so `ssh node1 uptime > out.txt` fails inside the sandbox. Run exempted commands as plain calls.
