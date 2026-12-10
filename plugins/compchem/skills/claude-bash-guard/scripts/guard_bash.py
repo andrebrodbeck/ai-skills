@@ -3,10 +3,10 @@
 git, or (optional) runs something that is not read-only on a remote host over ssh.
 
 Why: permission rules such as `Edit(//**/*.tex)` in `permissions.ask` are made for the Edit and Write tools. The
-docs say shell redirects and `tee` targets are checked against Edit allow and deny rules, not that ask rules apply
-to them; in-place edits (`sed -i`), `mv`, `rm`, `cp` onto a file and script writes (`python -c "open(..., 'w')"`)
-are not covered by any rule. A written rule like "never edit the manuscript through Bash" in CLAUDE.md is not
-enforced, and `Bash(git push *)` misses `git -C dir push`. This hook answers "ask" for such commands, so the normal
+docs say shell redirects, `tee` targets and recognized file commands such as `sed` are checked against Edit allow and
+deny rules, not that ask rules apply to them; so no rule makes Claude ask before in-place edits (`sed -i`), `mv`,
+`rm`, `cp` onto a file or script writes (`python -c "open(..., 'w')"`). A written rule like "never edit the
+manuscript through Bash" in CLAUDE.md is not enforced, and `Bash(git push *)` misses `git -C dir push`. This hook answers "ask" for such commands, so the normal
 permission prompt appears, also in auto mode.
 
 Heuristic on purpose: a false positive costs one click, a miss is what you have without the hook. On an internal

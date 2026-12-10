@@ -1,6 +1,6 @@
 ---
 name: claude-bash-guard
-description: Set up a PreToolUse hook that makes Claude Code ask before a Bash command runs git push, writes to files the user chose to protect (e.g. a manuscript's .tex files or a training script), or (optionally) runs anything that is not read-only on named remote hosts over ssh. Closes the gap that permission rules don't cover in-place edits, moves and script writes. Use it for requests like "make Claude ask before git push", "protect my manuscript from shell edits", "Claude edited my .tex file with sed", or "only read-only commands on the cluster nodes". Started by the user with /compchem:claude-bash-guard.
+description: Set up a PreToolUse hook that makes Claude Code ask before a Bash command runs git push, writes to files the user chose to protect (e.g. a manuscript's .tex files or a training script), or (optionally) runs anything that is not read-only on named remote hosts over ssh. Closes the gap that ask rules don't make Claude ask for in-place edits, moves and script writes, or for git -C push. Use it for requests like "make Claude ask before git push", "protect my manuscript from shell edits", "Claude edited my .tex file with sed", or "only read-only commands on the cluster nodes". Started by the user with /compchem:claude-bash-guard.
 disable-model-invocation: true
 ---
 
@@ -16,7 +16,7 @@ stay silent. For Claude Code only (the claude.ai skill upload rejects `disable-m
 > determined or unusual command can still get past it. It reduces mistakes; it is not a security boundary.
 > Run `scripts/test_guard_bash.py` after every change to the CONFIG block.
 
-**Last checked** against the Claude Code docs on 2026-12-09 with Claude Code 2.1.333 (hooks and permissions pages).
+**Last checked** against the Claude Code docs on 2026-12-10 (hooks, permissions and auto mode pages).
 Hook formats and permission rules change; step 0 checks them again.
 
 ## When to use
@@ -26,10 +26,20 @@ Hook formats and permission rules change; step 0 checks them again.
 - When ssh to cluster or GPU nodes is allowed or exempted from the sandbox, and only read-only commands there should
   run without asking.
 
-Permission rules don't cover in-place edits, moves or script writes through the shell, and `Bash(git push *)` misses
-`git -C <dir> push`; a hook on every Bash call can answer "ask" for those. Each protected file type costs a prompt per
-shell write to it, so protect only files where a silent shell edit would hurt; by default only `git push` is guarded.
-Why each part is needed and which commands it catches: [reference.md](reference.md).
+Ask rules don't make Claude ask for in-place edits, moves or script writes through the shell, and `Bash(git push *)`
+misses `git -C <dir> push`; the docs recommend a PreToolUse hook for such checks, and this skill sets one up that
+answers "ask". Each protected file type costs a prompt per shell write to it, so protect only files where a silent
+shell edit would hurt; by default only `git push` is guarded. Why each part is needed and which commands it catches:
+[reference.md](reference.md).
+
+Check first whether a built-in already does what the user wants:
+- **Never change a file at all** (not even with a prompt): an Edit deny rule such as
+  `"deny": ["Edit(//**/paper/*.tex)"]` blocks the Edit and Write tools and, per the docs, also redirects, `tee` and
+  file commands Claude Code recognizes such as `sed`; check once with a dummy file that it stops `sed -i`. It is not
+  a full boundary (a script that opens the file itself gets through), but needs no hook.
+- **`.git`, `.claude`, `.vscode` and Claude's other protected paths** already prompt (or go to the auto mode
+  classifier); don't add them to the guard.
+- **Only plain `git push`**: `"ask": ["Bash(git push *)"]` is enough if `git -C` and `git -c` forms don't matter.
 
 ## Secrets
 

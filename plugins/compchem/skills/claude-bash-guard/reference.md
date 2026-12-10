@@ -5,9 +5,11 @@ Background and the list of caught commands for the `claude-bash-guard` skill.
 ## Why this is needed
 
 - Permission rules such as `"ask": ["Edit(//**/*.tex)"]` are made for the Edit and Write tools. The docs say Bash
-  output redirects and `tee` targets are checked against Edit *allow and deny* rules; they don't say the same for
-  *ask* rules. In-place edits (`sed -i`, `perl -pi`), `mv`, `rm`, `cp` onto a file, `git checkout -- file` and a
-  `python -c` that opens the file for writing are not covered by any rule.
+  output redirects, `tee` targets and file commands Claude Code recognizes (such as `cat`, `head`, `tail`, `sed`)
+  are checked against Read and Edit *allow and deny* rules; they don't say the same for *ask* rules. So a deny rule
+  should block `sed -i` on a file (test it once), but no rule makes Claude *ask* before `sed -i`, `perl -pi`, `mv`, `rm`, `cp` onto a
+  file, `git checkout -- file` or a `python -c` that opens the file for writing. Use a deny rule when the file must
+  never change, this guard when a change is fine after a look.
 - A rule in CLAUDE.md ("never edit the manuscript with sed") is prose. It is followed most of the time, not always.
 - `Bash(git push *)` doesn't match `git -C <dir> push` (stated in the docs).
 - With ssh to cluster nodes allowed, any command can run there with the user's full rights.
