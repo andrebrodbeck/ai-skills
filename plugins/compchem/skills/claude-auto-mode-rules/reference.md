@@ -1,9 +1,11 @@
 # Auto mode rules: example block
 
-An example `autoMode` block for the `claude-auto-mode-rules` skill (step 3). Entries are prose sentences, not
-patterns, and `"$defaults"` comes first in every list. The `soft_deny` entries fit shared machines without a
-scheduler, where other users' jobs and folders are visible; keep only those that match the user's machines, and
-replace every `<...>` with the user's own facts.
+An example `autoMode` block for the `claude-auto-mode-rules` skill (steps 2 to 5). Normally `/auto-mode-setup`
+drafts most `environment` entries; use this block for the entries its draft lacks, or as a template when the command
+isn't available. Entries are prose sentences, not patterns, and `"$defaults"` comes first in every list. The
+`environment` labels follow the slot names of the built-in defaults (`claude auto-mode defaults`). The `soft_deny`
+entries fit shared machines without a scheduler, where other users' jobs and folders are visible; keep only those
+that match the user's machines, and replace every `<...>` with the user's own facts.
 
 ```json
 "autoMode": {
@@ -26,12 +28,13 @@ replace every `<...>` with the user's own facts.
     "$defaults",
     "**Source control**: <user>/<repo> (the user's fork; push allowed), <org>/<repo> (upstream: fetch and merge only).",
     "**Repository visibility** (checked <date>): <user>/<public-fork> is PUBLIC: only generic, privacy-checked content goes there. <user>/<repo> is private.",
-    "**Compute hosts**: <the machines the user works on, how they are reached, whether other users' jobs run there, and whether a batch scheduler is used>.",
-    "**Shared file systems**: <folders shared between machines, if any; deleting or overwriting files there affects every machine that mounts them>."
+    "**Host containment**: <the machines the user works on, how they are reached, whether other users' jobs run there, and whether a batch scheduler is used>.",
+    "**Additional context**: <folders shared between machines, if any; deleting or overwriting files there affects every machine that mounts them>."
   ]
 }
 ```
 
-`hard_deny` is for actions that must never happen (pushing to someone else's repo, deleting shared data);
-`soft_deny` for actions that are fine only when the user clearly asked for them. Read the exact semantics of each list
-on the docs page before relying on them.
+`hard_deny` blocks even when the user asks (pushing to someone else's repo, deleting shared data); `soft_deny` gives
+way to a clear request naming the action; `allow` entries are exceptions to `soft_deny`. For a boundary that a command
+pattern can express, `permissions.deny` (never) or `permissions.ask` (a person confirms) is firmer, because those are
+checked before the classifier. Read the exact semantics of each list on the docs page before relying on them.
