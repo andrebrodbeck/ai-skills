@@ -158,6 +158,10 @@ names and comments. When it's unclear which of two existing versions to keep, as
      sandboxed, so `ssh node1 uptime > out.txt` fails inside the sandbox. Run exempted commands as plain calls.
    - Pair ssh exemptions with a check of what runs remotely: the skill `claude-bash-guard` has an optional read-only
      list for named hosts.
+   - For a recurring read-only check (GPU status, job queues on several nodes), a script the user writes, exempted
+     and allowed by its absolute path, is narrower than an ssh exemption. It then runs outside the sandbox without a
+     prompt, so Claude must not be able to change it or anything it runs: see "Exempted scripts and hooks" in
+     [reference.md](reference.md).
 6. **Restart Claude Code** and run the test checklist in [reference.md](reference.md). Show the command and output
    for each line. When a command fails, check the known snags there.
 

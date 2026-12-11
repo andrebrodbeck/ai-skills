@@ -35,8 +35,34 @@ seen in use on Linux, not taken from the docs.
 7. `ssh <node1> hostname` works (exempted); `ssh <node1> hostname > f.txt` fails (stays sandboxed).
 8. The user's Python environment imports its packages (conda envs must be in an allowed folder or readable).
 9. Writing a file in the project folder works.
+10. If scripts or hooks are locked: `touch <locked folder>/x` is refused, and so is an Edit there. The auto mode
+    classifier may refuse a shell write that tests the sandbox layer itself; the user can run it with `!`.
 
 Adjust `allowedDomains`, `additionalDirectories` and `excludedCommands` for each failure, then rerun that line.
+
+## Exempted scripts and hooks
+
+A script in `excludedCommands` with a matching allow rule runs with full access and without a prompt; hook scripts
+always run outside the sandbox. If Claude can change such a script, or a file it runs, it can run its own code
+unsandboxed. Lock them:
+
+- **Absolute path** in the allow rule and in `excludedCommands`, e.g. `"Bash(bash /home/<user>/tools/nodecheck.sh *)"`
+  and `"bash /home/<user>/tools/nodecheck.sh *"`. Both match the command text, and the working directory carries
+  over between Claude's calls: with a relative path, a file Claude creates under the same relative path in another
+  folder matches too.
+- **Lock the script's folder twice**: an Edit deny rule (`"deny": ["Edit(//home/<user>/tools/**)"]`) for Claude's
+  file tools, which the sandbox doesn't limit, and `"sandbox": {"filesystem": {"denyWrite": ["/home/<user>/tools"]}}`
+  for shell commands. *Observed*: the deny rule also refused a `touch` in that folder.
+- **Lock what the script runs**: other scripts it calls get the same two rules. Check the interpreter too: a Python
+  env inside a folder Claude may write to (e.g. a conda env it may `pip install` into) can be changed, and every
+  `.pth` file in its site-packages runs at start-up. Prefer system tools, or a system Python with `-I`; if neither
+  works, write the gap down where the user will see it.
+- **Accept only known arguments** in the script (a `case` over the allowed host names, exit on anything else), so
+  nothing can be passed through to ssh.
+- **Hooks**: the same locks for hook scripts kept outside `~/.claude` (Claude Code already asks before Claude edits
+  files under `~/.claude`). Run them with an interpreter Claude can't change.
+- *Observed*: with `blockWritesOutsideWorkingDirectories` on, Claude Code refuses Claude's writes to settings files.
+  The user pastes these changes in.
 
 ## Known snags
 
