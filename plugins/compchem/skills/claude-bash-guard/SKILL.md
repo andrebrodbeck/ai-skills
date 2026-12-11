@@ -90,7 +90,11 @@ older copy with the skill's version before replacing it, and keep their own addi
    asking for extensions or host names directly. Mention the cost: one prompt per shell write to a protected file.
 2. **Copy the scripts** from `${CLAUDE_SKILL_DIR}/scripts/` (`guard_bash.py`, `test_guard_bash.py`) to a stable place
    the user owns, e.g. `~/.claude/hooks/`. Don't point the hook into the plugin folder: its path changes with plugin
-   updates.
+   updates. Hooks run outside the sandbox, so Claude must not be able to change the hook: Claude Code already asks
+   before Claude edits files under `~/.claude`; a folder elsewhere (e.g. in a private repo, to version the script)
+   needs a lock, an Edit deny rule plus `sandbox.filesystem.denyWrite` on the folder (skill `claude-sandbox-setup`,
+   reference.md, "Exempted scripts and hooks"). Otherwise Claude could weaken the guard or run its own code
+   unsandboxed through it.
 3. **Edit the CONFIG block** at the top of the copied `guard_bash.py` with the chosen values: `PROTECTED_EXT` (e.g.
    `("tex",)`), `PROTECTED_NAMES` (e.g. `("train.py",)`), `GUARD_GIT_PUSH`, `REMOTE_HOSTS`, `SAFE_OVERWRITE_RE`.
    Add read-only programs the user runs on the nodes to `READONLY_REMOTE`.
@@ -103,7 +107,9 @@ older copy with the skill's version before replacing it, and keep their own addi
    ```
 
    It must end with `0 failures; end-to-end OK`. Show the user that line. The script needs Python 3.6 or newer and
-   only the standard library.
+   only the standard library. Which `python3` that is: `command -v python3`. If it lies in a folder Claude may write
+   to (a conda env in the project or data folder, for instance), use a Python outside it, such as the system
+   `/usr/bin/python3`, and write its absolute path in step 5 instead of `python3`.
 5. **Register the hook** in `~/.claude/settings.json` (all projects) or a project's `.claude/settings.json`. Back up
    the file first and read it masked (see *Secrets*). Merge into an existing `hooks` block; don't replace it:
 
