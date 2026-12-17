@@ -41,6 +41,7 @@ Skills added this way do not update themselves. Upload the new version again whe
 | Skill | What it does |
 |---|---|
 | [chemshell](plugins/compchem/skills/chemshell/SKILL.md) | ChemShell + Turbomole + DL-FIND know-how: TS-search strategy (dimer, NEB, scans, P-RFO), restraint/Hessian/coordinate settings, indexing traps, instanton rates. |
+| [claude-sandbox-setup](plugins/compchem/skills/claude-sandbox-setup/SKILL.md) | Setup walkthrough: Claude Code's Bash sandbox with folder restriction, credential deny, network allow list and ssh/git exemptions, plus a test checklist. |
 | [contribute-skill](plugins/compchem/skills/contribute-skill/SKILL.md) | Adds your skill or subagent to this repo: copies it in, removes private details, checks and validates it, and opens a pull request. |
 | [git-privacy-check](plugins/compchem/skills/git-privacy-check/SKILL.md) | Setup walkthrough: a pre-commit hook that blocks names, usernames and hostnames from a private denylist kept outside git, plus checks before pushing to a public repo. |
 | [paper-note](plugins/compchem/skills/paper-note/SKILL.md) | Turns a paper PDF into a dense reference note (exact equations, settings, numbers, page pointers, what is not stated) for a project's papers index; a subagent drafts it, the main session checks key numbers against the PDF. |
