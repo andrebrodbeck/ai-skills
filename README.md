@@ -41,6 +41,7 @@ Skills added this way do not update themselves. Upload the new version again whe
 | Skill | What it does |
 |---|---|
 | [chemshell](plugins/compchem/skills/chemshell/SKILL.md) | ChemShell + Turbomole + DL-FIND know-how: TS-search strategy (dimer, NEB, scans, P-RFO), restraint/Hessian/coordinate settings, indexing traps, instanton rates. |
+| [claude-bash-guard](plugins/compchem/skills/claude-bash-guard/SKILL.md) | Setup walkthrough: a tested hook that makes Claude ask before shell commands run `git push`, edit files you choose to protect (e.g. a manuscript's `.tex` files), or change things on cluster nodes over ssh. |
 | [claude-auto-mode-rules](plugins/compchem/skills/claude-auto-mode-rules/SKILL.md) | Setup walkthrough: builds on the built-in `/auto-mode-setup` and adds auto mode rules for shared machines, checked repo visibility and a prompt before pushes, keeping the built-in rules. |
 | [claude-sandbox-setup](plugins/compchem/skills/claude-sandbox-setup/SKILL.md) | Setup walkthrough: Claude Code's Bash sandbox with folder restriction, credential deny, network allow list and ssh/git exemptions, plus a test checklist. |
 | [contribute-skill](plugins/compchem/skills/contribute-skill/SKILL.md) | Adds your skill or subagent to this repo: copies it in, removes private details, checks and validates it, and opens a pull request. |
