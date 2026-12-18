@@ -9,13 +9,16 @@ Goal: one note per paper with exact equations, settings and numbers, page and ta
 what the paper doesn't say, so later sessions read a 1-page note instead of a 20-page PDF. Reading whole papers in
 every session is slow and costly; a wrong number in a note is worse than no note, hence the check step.
 
-**Last checked** on 2026-12-09 with Claude Code 2.1.333. The skill relies on the Read tool reading PDF pages as
-images (at most 20 pages per call), on subagents with a cheaper model, and on `${CLAUDE_SKILL_DIR}`; these can
-change. Before the first note in a project, tell the user the date and ask whether to check these facts first;
-continue only after the answer. If yes, ask Claude Code's built-in docs agent (subagent type `claude-code-guide`) to
-confirm them; if that agent isn't available, start from the docs index `https://code.claude.com/docs/llms.txt` and
-find the pages on skills, subagents and the Read tool there. Report differences, follow the docs, and offer to
-update the skill in the group repo (skill `contribute-skill`).
+**Last checked** on 2026-12-18 with Claude Code 2.1.352. The skill relies on the Read tool reading PDF pages as
+images (at most 20 pages per call; page ranges need `pdftoppm` from poppler), on subagents with a cheaper model, and
+on `${CLAUDE_SKILL_DIR}`; these can change. On Bedrock, Vertex or Foundry, or with telemetry off, the Read tool reads
+only the first 10 pages of a long PDF (since 2.1.347); then render the needed pages with `pdftoppm -png -r 150 -f
+<first> -l <last> pdf/<key>.pdf <scratch>/<key>` and read the PNG files. Before the first note in a project, tell the
+user the date and ask whether to check these facts first; continue only after the answer. If yes, ask Claude Code's
+built-in docs agent (subagent type `claude-code-guide`) to confirm them; if that agent isn't available, start from
+the docs index `https://code.claude.com/docs/llms.txt` and find the pages on skills, subagents and the Read tool
+there. Report differences, follow the docs, and offer to update the skill in the group repo (skill
+`contribute-skill`).
 
 **Ask before reading** the user's files for suggestions (steps below): list the files and commands you plan to read
 or run, ask the user to approve the list (they can strike items), and read only what was approved.

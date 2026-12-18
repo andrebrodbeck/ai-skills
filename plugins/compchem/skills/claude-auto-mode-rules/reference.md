@@ -1,9 +1,10 @@
 # Auto mode rules: example block
 
-An example `autoMode` block for the `claude-auto-mode-rules` skill (steps 2 to 5). Normally `/auto-mode-setup`
-drafts most `environment` entries; use this block for the entries its draft lacks, or as a template when the command
-isn't available. Entries are prose sentences, not patterns, and `"$defaults"` comes first in every list. The
-`environment` labels follow the slot names of the built-in defaults (`claude auto-mode defaults`). The `soft_deny`
+An example `autoMode` block for the `claude-auto-mode-rules` skill (steps 2 to 5). Normally `/auto-mode-setup` drafts
+most `environment` entries; use this block for the entries its draft lacks, or as a template when the command isn't
+available. Entries are prose sentences, not patterns, and `"$defaults"` comes first in every list. The `environment`
+labels *Source control*, *Repository visibility* and *Host containment* follow slots of the built-in defaults
+(`claude auto-mode defaults`); *Additional context* is the catch-all label from the docs' template. The `soft_deny`
 entries fit shared machines without a scheduler, where other users' jobs and folders are visible; keep only those
 that match the user's machines, and replace every `<...>` with the user's own facts.
 

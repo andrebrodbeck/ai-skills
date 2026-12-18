@@ -17,6 +17,8 @@ seen in use on Linux, not taken from the docs.
   it without the sandbox; one click then gives it full access.
 - `permissions.blockWritesOutsideWorkingDirectories` limits only the Write, Edit and NotebookEdit tools, not shell
   commands. The sandbox is what limits shell writes.
+- In auto mode (since 2.1.345) the classifier checks sandboxed commands too; `autoAllowBashIfSandboxed` saves prompts
+  only in the other modes. The sandbox is still what limits an approved command.
 
 ## Test checklist (after the restart)
 
@@ -59,21 +61,36 @@ unsandboxed. Lock them:
   works, write the gap down where the user will see it.
 - **Accept only known arguments** in the script (a `case` over the allowed host names, exit on anything else), so
   nothing can be passed through to ssh.
-- **Hooks**: the same locks for hook scripts kept outside `~/.claude` (Claude Code already asks before Claude edits
-  files under `~/.claude`). Run them with an interpreter Claude can't change.
+- **Hooks**: the same locks for hook scripts kept outside `~/.claude`. `~/.claude` is a protected path: Claude's
+  edits there prompt in the default and accept-edits modes; in auto mode the classifier decides, and since 2.1.346 it
+  also checks Claude's edits to scripts that PreToolUse and PermissionRequest hooks run. A lock is firmer than either.
+  Run hooks with an interpreter Claude can't change.
 - *Observed*: with `blockWritesOutsideWorkingDirectories` on, Claude Code refuses Claude's writes to settings files.
   The user pastes these changes in.
 
 ## Known snags
 
-- **Network:** in auto mode a host outside `allowedDomains` is refused unless the command declared it and the auto
-  mode classifier approved it; other modes may prompt. UDP, ICMP and plain ssh can't leave the sandbox; docker
-  doesn't work inside it.
-- **Placeholder files** (Linux and WSL2, in the docs): while a sandboxed command runs, empty read-only placeholders
-  such as `.mcp.json` or `.claude/settings.json` can appear in the project folder; a killed session can leave them
-  behind. Don't `git add -A`; stage files by name. `claude doctor` lists leftovers.
+- **Network:** since 2.1.349 a command to a host outside `allowedDomains` fails at once, and a card asks after the
+  turn (`Ctrl+X O` allows it for the session, `Ctrl+X Y` always; Claude then retries). In auto mode Claude can name the
+  host in the command's `allowed_domains` for the classifier to review. Add hosts needed every day to
+  `allowedDomains` instead. UDP, ICMP and plain ssh can't leave the sandbox; docker doesn't work inside it.
+- **Placeholder files** (Linux and WSL2): while a sandboxed command runs, read-only placeholders appear at protected
+  paths in the project folder; a killed session can leave them behind. The docs describe 0-byte files (`.mcp.json`,
+  `.claude/settings.json`, ...). *Observed* with 2.1.352: shell startup and config files (`.bashrc`, `.profile`,
+  `.zshrc`, `.gitconfig`, `.gitmodules`, `.ripgreprc`) appeared in the repo root as character devices that point to
+  `/dev/null`. `git status` lists them as untracked, and `git add -A` can fail on them ("can only add regular
+  files"). Stage files by name; never commit, delete, move or git-ignore a placeholder. For leftovers, run `claude
+  doctor` in the folder where the session started and follow its steps.
+- **Shell startup** (since 2.1.349): sandboxed sessions run shell startup files in an empty folder, so project-only
+  aliases and functions don't load; put variables Claude needs into `env` in the settings. If the shell reads a file
+  such as `.zshenv` for every command, a command that sets a variable asks before it runs outside the sandbox.
+- **Hidden folders:** since 2.1.346, on Linux, writes to a hidden `~/.ssh`, `~/.aws` or `~/.okta` fail with an error
+  (before, they were silently lost).
+- **Sandbox won't start:** since 2.1.341 Claude Code says why on Linux and WSL; `claude doctor` also lists invalid
+  values in managed `sandbox` settings, which since 2.1.345 are enforced instead of ignored.
 - **User names:** on machines that look up users over the network, `ls -l` inside the sandbox can show numeric
-  owners.
+  owners. *Observed*: with NIS, commands such as `ls -l` and `git` also print `yp_bind_client_create_v3: RPC: Unable
+  to send` on stderr; it is harmless.
 - **`~/.claude`:** don't add it to the workspace or `additionalDirectories`, and don't `cd` there; it can break
   sandboxed commands ("Read-only file system" or `bwrap` errors until a restart). Open settings files by path.
 - The built-in file tools (Read, Edit, Write), hooks and local MCP servers run outside the sandbox; the folder

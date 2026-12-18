@@ -16,7 +16,8 @@ stay silent. For Claude Code only (the claude.ai skill upload rejects `disable-m
 > determined or unusual command can still get past it. It reduces mistakes; it is not a security boundary.
 > Run `scripts/test_guard_bash.py` after every change to the CONFIG block.
 
-**Last checked** against the Claude Code docs on 2026-12-10 (hooks, permissions and auto mode pages).
+**Last checked** against the Claude Code docs and changelog on 2026-12-18 with Claude Code 2.1.352 (hooks,
+permissions and auto mode pages).
 Hook formats and permission rules change; step 0 checks them again.
 
 ## When to use
@@ -69,7 +70,8 @@ older copy with the skill's version before replacing it, and keep their own addi
    check the docs first. **Continue only after the user's answer.** If yes: ask Claude Code's built-in docs agent
    (subagent type `claude-code-guide`, which looks up the current official docs) to confirm or correct each fact
    this skill uses: the PreToolUse hook input (`tool_name`, `tool_input.command`, `cwd`) and output
-   (`permissionDecision: "ask"`), what "ask" does in auto mode, which Bash writes Edit rules cover, and how
+   (`permissionDecision: "ask"`), what "ask" does in auto mode, how protected paths such as `~/.claude` are handled
+   in auto mode, which Bash writes Edit rules cover, and how
    `Bash(git push *)` matches. If that agent isn't available, start from the docs index
    `https://code.claude.com/docs/llms.txt` and find the pages on hooks and permissions there. Report each difference
    and follow the docs. Offer to update the skill in the group repo afterwards (skill `contribute-skill`).
@@ -90,10 +92,12 @@ older copy with the skill's version before replacing it, and keep their own addi
    asking for extensions or host names directly. Mention the cost: one prompt per shell write to a protected file.
 2. **Copy the scripts** from `${CLAUDE_SKILL_DIR}/scripts/` (`guard_bash.py`, `test_guard_bash.py`) to a stable place
    the user owns, e.g. `~/.claude/hooks/`. Don't point the hook into the plugin folder: its path changes with plugin
-   updates. Hooks run outside the sandbox, so Claude must not be able to change the hook: Claude Code already asks
-   before Claude edits files under `~/.claude`; a folder elsewhere (e.g. in a private repo, to version the script)
-   needs a lock, an Edit deny rule plus `sandbox.filesystem.denyWrite` on the folder (skill `claude-sandbox-setup`,
-   reference.md, "Exempted scripts and hooks"). Otherwise Claude could weaken the guard or run its own code
+   updates. Hooks run outside the sandbox, so Claude must not be able to change the hook. `~/.claude` is a protected
+   path: Claude's edits there prompt in the default and accept-edits modes; in auto mode the classifier decides, and
+   since 2.1.346 it also checks Claude's edits to scripts that hooks run. A folder elsewhere (e.g. in a private repo,
+   to version the script), or a user who wants more than the classifier in auto mode, needs a lock: an Edit deny
+   rule plus `sandbox.filesystem.denyWrite` on the folder (skill `claude-sandbox-setup`, reference.md, "Exempted
+   scripts and hooks"). Otherwise Claude could weaken the guard or run its own code
    unsandboxed through it.
 3. **Edit the CONFIG block** at the top of the copied `guard_bash.py` with the chosen values: `PROTECTED_EXT` (e.g.
    `("tex",)`), `PROTECTED_NAMES` (e.g. `("train.py",)`), `GUARD_GIT_PUSH`, `REMOTE_HOSTS`, `SAFE_OVERWRITE_RE`.
@@ -142,7 +146,8 @@ older copy with the skill's version before replacing it, and keep their own addi
 - Never remove or weaken the user's existing hooks or permission rules while adding this one.
 - When the hook asks for a command that should have been silent, add a test case first, then change the script.
 - The hook fails open: on an internal error it stays silent and writes the error to `~/.claude/hooks/guard_bash.log`.
-  Mention this, and that the log is worth a look if the guard seems to do nothing.
+  A timeout doesn't block the call either (unless the hook entry sets `"onFailure": "block"`). Mention this, and that
+  the log is worth a look if the guard seems to do nothing.
 - To allow a new read-only remote program: add it to `READONLY_REMOTE` and a test case.
 
 ## Example

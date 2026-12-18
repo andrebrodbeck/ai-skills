@@ -11,8 +11,8 @@ public, which machines are shared, what is routine), keeps all of its built-in r
 actions that should never happen silently. For Claude Code only (the claude.ai skill upload rejects
 `disable-model-invocation`).
 
-**Last checked** against the Claude Code docs on 2026-12-10 (auto mode configuration, permission modes and permissions
-pages). Auto mode is new and changes often; step 0 checks it again.
+**Last checked** against the Claude Code docs and changelog on 2026-12-18 with Claude Code 2.1.352 (auto mode
+configuration, permission modes and permissions pages). Auto mode is new and changes often; step 0 checks it again.
 
 ## Built-ins first
 
@@ -22,13 +22,15 @@ Claude Code already does most of the setup; this skill uses those tools and adds
   rule entries, from the project's CLAUDE.md, README, config files and git remotes, the user's `autoMode` and
   `permissions.allow` settings, and the commands Claude ran in recent sessions. It asks before optional scans, asks
   whether to add to or replace existing entries, keeps `"$defaults"` in the rule lists it adds to, and saves to
-  `~/.claude/settings.json`.
+  `~/.claude/settings.json`. It needs v2.1.228 or newer on Pro, Max and Team, v2.1.283 on Enterprise and with a
+  Console API key, and isn't available in cloud sessions.
 - **`/permissions`** (in the terminal; the desktop app lacks these tabs): the *Auto mode* tab edits entries; the
   *Recently blocked* tab shows denials and can approve a retry.
 - **`claude auto-mode config | defaults | critique | reset`** in the shell: the rules in effect, the built-in rules,
   an AI review of custom entries, and a reset to the defaults.
-- The classifier also reads the CLAUDE.md files Claude loads, so rules already written there need no copy in
-  `autoMode`.
+- The classifier also reads the CLAUDE.md files that load at launch, so rules already written there need no copy in
+  `autoMode`. With `CLAUDE_CONFIG_DIR` set (since 2.1.347), `~/.claude/CLAUDE.md` stops loading unless the config
+  folder's CLAUDE.md imports it (`@~/.claude/CLAUDE.md`), and the classifier no longer sees rules there.
 
 What this skill adds: checking repo visibility instead of letting the classifier guess, rules for shared machines
 (other users' jobs, GPUs and folders), a permission prompt before pushes that the classifier can't approve, and the
@@ -36,7 +38,8 @@ check that no list lost `"$defaults"`.
 
 ## When to use
 
-- Before the first use of auto mode on a shared machine or cluster.
+- Before the first use of auto mode on a shared machine or cluster. Terminal and VS Code sessions now start in auto
+  mode by default, so that is usually the first session.
 - When an `autoMode` block was written by hand, possibly without `"$defaults"`.
 - When auto mode blocked something routine, or allowed something it shouldn't have.
 - When a repo changes visibility, or a new machine or service comes into the work.
@@ -49,6 +52,8 @@ check that no list lost `"$defaults"`.
 - Each list you set **replaces** the built-in list unless it contains the literal entry `"$defaults"`. A block written
   without it silently drops the built-in protections (this happens easily when a block is copied from an example).
 - By default, auto mode may push to the repo Claude works in, including its default branch, without a prompt.
+- Sandboxed commands are checked too: since 2.1.345, `sandbox.autoAllowBashIfSandboxed` no longer approves commands
+  in auto mode.
 - `autoMode` is read only from the user settings (`~/.claude/settings.json`), managed settings and the `--settings`
   flag. In a project's `.claude/settings.json` or `settings.local.json` it is ignored.
 
@@ -135,8 +140,10 @@ their wording where it is right. When an existing entry and a proposal disagree,
    Offer `claude auto-mode critique` for a review of the custom entries.
 7. **Revisit** when a block comes up: read the call in `/permissions` → *Recently blocked* (or in the conversation),
    then fix with an `environment` entry (a destination needed throughout), an `allow` entry (a routine action), or a
-   one-off request naming the action. Also revisit when repos change visibility or a new machine or service comes in.
-   Write the reason into the entry.
+   one-off request naming the action. Since 2.1.347 Claude Code also offers to allow a blocked action when Claude
+   stops without it (`ctrl+x y` always, `ctrl+x o` once; since 2.1.348 commands with pipes or `&&` can be allowed for
+   the session). That fixes one command; for a routine action, a written entry with its reason lasts. Also revisit
+   when repos change visibility or a new machine or service comes in. Write the reason into the entry.
 
 ## Rules
 

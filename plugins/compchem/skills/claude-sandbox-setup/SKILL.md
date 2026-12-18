@@ -8,12 +8,13 @@ disable-model-invocation: true
 
 Goal: Bash commands run in an OS sandbox that can write only to the user's project folders, can't read credentials,
 and can reach only listed hosts. The few commands that must leave the sandbox (ssh to cluster nodes, git over ssh)
-are exempted by name. Commands inside the sandbox then run without permission prompts. For Claude Code only (the
-claude.ai skill upload rejects `disable-model-invocation`).
+are exempted by name. Commands inside the sandbox then run without permission prompts (in auto mode the classifier
+still checks them, see step 4). For Claude Code only (the claude.ai skill upload rejects `disable-model-invocation`).
 
-**Last checked** against the Claude Code docs on 2026-12-10 (sandboxing, settings and permissions pages; the
-credential defaults below need Claude Code 2.1.341 or newer). Settings keys and defaults change often; step 0 checks
-them again. Why each part is needed, the test checklist and known snags are in [reference.md](reference.md).
+**Last checked** against the Claude Code docs and changelog on 2026-12-18 with Claude Code 2.1.352 (sandboxing,
+settings and permissions pages; the credential defaults below need Claude Code 2.1.341 or newer). Settings keys and
+defaults change often; step 0 checks them again. Why each part is needed, the test checklist and known snags are in
+[reference.md](reference.md).
 
 The built-in `/sandbox` command turns the sandbox on and picks its mode (auto-allow or regular prompts), saved to the
 project's `.claude/settings.local.json`; its Config tab shows the settings in effect. This skill covers what `/sandbox`
@@ -23,18 +24,23 @@ they hold in every project. A user who only wants the sandbox on in one project 
 ## When to use
 
 - Setting up Claude Code on a shared Linux machine or cluster login node, where other users' files are readable.
-- Before using auto mode or fewer permission prompts: the sandbox is what makes prompt-free Bash safe.
+- Before using auto mode or fewer permission prompts: the sandbox limits what a command can reach, whoever or
+  whatever approved it.
 - When sandboxed commands fail after setup (see the checklist and known snags in [reference.md](reference.md)).
 
 Even with the sandbox on, the default read access is most of the computer. Since Claude Code 2.1.341 the sandbox
 hides common credential folders (`~/.ssh`, `~/.aws`, `~/.config/gcloud`, `~/.gnupg` and a few more) from shell
 commands, but not from Claude's Read tool, and not `~/.netrc`, Git-over-HTTPS, GitHub CLI or Docker credentials, or
-environment variables. Those must be denied explicitly (details in [reference.md](reference.md)).
+environment variables. Those must be denied explicitly (details in [reference.md](reference.md)). A tool that needs
+one of the hidden folders inside the sandbox gets it back through `sandbox.filesystem.allowRead` (step 2).
 
 ## Requirements
 
 Linux and WSL2: bubblewrap (`bwrap`) and `socat` installed. macOS: built in (Seatbelt). Native Windows: no sandbox.
-Check with `which bwrap socat` first; on a managed machine, ask the admin to install them.
+Check that the system has them (usually `ls -l /usr/bin/bwrap /usr/bin/socat`): since 2.1.346 Claude Code starts the
+system's copies even if others (e.g. from a conda env) come first on `PATH`, so `which` can show one the sandbox won't
+use. Only an admin can point it elsewhere (managed `sandbox.bwrapPath`, `sandbox.socatPath`). On a managed machine,
+ask the admin to install them.
 
 ## Secrets: how this setup keeps them out of the conversation
 
@@ -71,15 +77,16 @@ about machines and folders), show it to the user, and propose only the additions
 names and comments. When it's unclear which of two existing versions to keep, ask.
 
 0. **Check that this skill is current.** Tell the user the date and version above, show the installed version
-   (`claude --version`; if it fails inside the sandbox, ask the user to type `! claude --version`), and ask whether to
-   check the docs first. **Continue only after the user's answer.** If yes: ask Claude Code's built-in docs agent
-   (subagent type `claude-code-guide`, which looks up the current official docs) to confirm or correct each fact
-   this skill uses: the sandbox keys and their nesting, the default read access and the list of credential locations
-   hidden by default (and the version it needs), the credentials block, excluded commands, `allowUnsandboxedCommands`
-   and `failIfUnavailable`, `blockReadsOutsideWorkingDirectories`/`blockWritesOutsideWorkingDirectories`, and how
-   Read deny rules reach the sandbox. If that agent isn't available, start from the docs index
-   `https://code.claude.com/docs/llms.txt` and find the pages on sandboxing, settings and permissions there. Report each difference and follow the docs.
-   Offer to update the skill in the group repo afterwards (skill `contribute-skill`), so the next person gets the fix.
+   (`claude --version`; if it fails inside the sandbox, ask the user to type `! claude --version`), and ask whether
+   to check the docs first. **Continue only after the user's answer.** If yes: ask Claude Code's built-in docs agent
+   (subagent type `claude-code-guide`, which looks up the current official docs) to confirm or correct each fact this
+   skill uses: the sandbox keys and their nesting, the default read access and the list of credential locations
+   hidden by default (and the version it needs), the credentials block and `sandbox.credentials.preset`, excluded
+   commands, `autoAllowBashIfSandboxed` in auto mode, `allowUnsandboxedCommands` and `failIfUnavailable`,
+   `blockReadsOutsideWorkingDirectories`/`blockWritesOutsideWorkingDirectories`, and how Read deny rules reach the
+   sandbox. If that agent isn't available, start from the docs index `https://code.claude.com/docs/llms.txt` and find
+   the pages on sandboxing, settings and permissions there. Report each difference and follow the docs. Offer to
+   update the skill in the group repo afterwards (skill `contribute-skill`), so the next person gets the fix.
 1. **Collect suggestions, then ask.** Don't ask the user to know these values; propose them from their context.
    **Ask before reading:** first list the files and commands you plan to read or run (from the sources below), ask the
    user to approve the list (they can strike items), and read only what was approved. Sources:
@@ -114,9 +121,15 @@ names and comments. When it's unclear which of two existing versions to keep, as
    `~/.netrc` (also used by wandb and other Python tools), `~/.git-credentials`, tokens of tools the user named, and
    environment variables. On Claude Code older than 2.1.341 add `~/.ssh` and `~/.aws` there too. Each entry can break
    a tool that needs it inside the sandbox (e.g. GitHub CLI with `~/.config/gh`); ask before adding those. `mode` is
-   `deny` (hidden) or `mask` (per the docs).
+   `deny` (hidden) or `mask` (a placeholder that the sandbox proxy swaps for the real value on outbound requests; it
+   needs `sandbox.network.tlsTerminate`, and Claude Code drops `mask` entries from project settings files).
+
+   The other way round: if a tool must read one of the folders the sandbox hides by default (e.g. `~/.aws` for a
+   cloud CLI run inside the sandbox), add that exact path to `sandbox.filesystem.allowRead` in the user settings.
+   `sandbox.credentials.preset: "none"` turns the whole hidden list off; don't suggest it.
 3. **Folder restriction** (permissions block). `additionalDirectories` adds working directories besides the one
-   Claude starts in; the two block flags need Claude Code v2.1.314 or newer:
+   Claude starts in; `blockReadsOutsideWorkingDirectories` needs Claude Code v2.1.257 or newer,
+   `blockWritesOutsideWorkingDirectories` v2.1.314:
 
    ```json
    "permissions": {
@@ -145,8 +158,12 @@ names and comments. When it's unclear which of two existing versions to keep, as
    command fails in it; without it, one click on such a prompt runs the command with full access. Commands that really
    need to leave the sandbox then go into `excludedCommands`, or the user runs them with the `!` prefix.
    `failIfUnavailable: true` makes Claude Code refuse to start when the sandbox can't run (e.g. `bwrap` missing after
-   an update) instead of silently running without it. Both are what the docs recommend as a baseline; explain them
-   and let the user choose.
+   an update) instead of silently running without it. The docs' example admin policy sets both; explain them and let
+   the user choose.
+
+   `autoAllowBashIfSandboxed: true` approves sandboxed commands without a prompt in the default and accept-edits
+   modes. In auto mode it no longer does (since 2.1.345): the classifier checks sandboxed commands like any other, and
+   an ask rule on all of `Bash` asks for them too. The sandbox still limits what an approved command can reach.
 
    Further filesystem keys sit under `sandbox.filesystem` (`allowWrite`, `denyWrite`, `allowRead`, `denyRead`).
    A project's `.claude/settings.local.json` with `"sandbox": {"enabled": false}` overrides the user setting in that

@@ -15,7 +15,7 @@ only (the claude.ai skill upload rejects `disable-model-invocation`).
 > it tries to work and stops with exit 2 when a tool doesn't behave as needed, which also blocks the commit. Read
 > what you publish anyway, and tell the skill's maintainers when it misses something.
 
-**Last checked** on 2026-12-09 with Claude Code 2.1.333 and git 2.x. The skill relies on plain git hooks, which
+**Last checked** on 2026-12-18 with Claude Code 2.1.352 and git 2.x. The skill relies on plain git hooks, which
 rarely change, and on this repo's `contribute-skill/scripts/check_skill.py`; step 0 checks both again.
 
 ## When to use

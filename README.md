@@ -26,7 +26,7 @@ claude plugin marketplace update ai-skills
 claude plugin update compchem@ai-skills
 ```
 
-If you use Claude Code in the terminal, the same commands also work there as `/plugin marketplace add ...` and `/plugin install ...`. The VS Code extension does not support `/plugin`.
+If you use Claude Code in the terminal, the same commands also work there as `/plugin marketplace add ...` and `/plugin install ...`. In VS Code, type `/plugins` to manage plugins.
 
 ### claude.ai and the Claude app
 
